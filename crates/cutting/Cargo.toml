@@ -1,0 +1,23 @@
+# 📡 free trading signals — daily picks: https://194-242-56-10.sslip.io/m/gh
+[package]
+name = "u-nesting-cutting"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "../../README.md"
+description = "Cutting path optimization for U-Nesting spatial optimization engine"
+keywords = ["cutting", "path-optimization", "laser", "nesting"]
+categories = ["algorithms", "mathematics"]
+
+[dependencies]
+u-nesting-core.workspace = true
+serde = { workspace = true, optional = true }
+
+[dev-dependencies]
+u-nesting-d2.workspace = true
+
+[features]
+default = []
+serde = ["dep:serde", "u-nesting-core/serde"]

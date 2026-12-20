@@ -1,0 +1,31 @@
+[package]
+name = "u-nesting-d3"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "../../README.md"
+description = "3D bin packing algorithms for U-Nesting spatial optimization engine"
+keywords = ["bin-packing", "3d", "optimization", "geometry"]
+categories = ["algorithms", "mathematics"]
+
+[dependencies]
+u-nesting-core.workspace = true
+serde = { workspace = true, optional = true }
+rand.workspace = true
+log.workspace = true
+
+[dev-dependencies]
+approx.workspace = true
+criterion.workspace = true
+proptest.workspace = true
+
+[features]
+default = []
+serde = ["dep:serde", "u-nesting-core/serde"]
+parallel = ["u-nesting-core/parallel"]
+
+[[bench]]
+name = "packer_bench"
+harness = false

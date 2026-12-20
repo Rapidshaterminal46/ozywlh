@@ -1,0 +1,214 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/iyulab/U-Nesting/docs/json-schema/request-2d.schema.json",
+  "title": "U-Nesting 2D Request",
+  "description": "Request schema for 2D polygon nesting problems. Wire contract: all geometry is supplied as pre-flattened polylines (vertex arrays) — curves (arcs/beziers) must be flattened to vertices with a tolerance by the consumer before submission. All coordinates are unitless; the consumer chooses the unit (e.g. mm) and every field in a request must use that same unit consistently.",
+  "type": "object",
+  "required": ["geometries", "boundary"],
+  "properties": {
+    "mode": {
+      "type": "string",
+      "const": "2d",
+      "description": "Mode indicator (optional, auto-detected)"
+    },
+    "version": {
+      "type": "string",
+      "description": "API version",
+      "default": "1.0"
+    },
+    "geometries": {
+      "type": "array",
+      "description": "List of geometries to place",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/Geometry2D"
+      }
+    },
+    "boundary": {
+      "$ref": "#/$defs/Boundary2D"
+    },
+    "config": {
+      "$ref": "#/$defs/Config"
+    }
+  },
+  "$defs": {
+    "Geometry2D": {
+      "type": "object",
+      "description": "A 2D polygon geometry",
+      "required": ["id", "polygon"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for this geometry"
+        },
+        "polygon": {
+          "type": "array",
+          "description": "Exterior vertices as [[x, y], ...] (closed polyline; flatten curves to vertices with a tolerance before submitting)",
+          "minItems": 3,
+          "items": {
+            "type": "array",
+            "items": { "type": "number" },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "holes": {
+          "type": "array",
+          "description": "Interior holes (optional)",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": { "type": "number" },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "minItems": 3
+          }
+        },
+        "quantity": {
+          "type": "integer",
+          "description": "Number of copies to place",
+          "minimum": 1,
+          "default": 1
+        },
+        "rotations": {
+          "type": "array",
+          "description": "Allowed rotation angles in degrees",
+          "items": { "type": "number" },
+          "examples": [[0, 90, 180, 270]]
+        },
+        "allow_flip": {
+          "type": "boolean",
+          "description": "Whether flipping/mirroring is allowed",
+          "default": false
+        },
+        "allow_part_in_part": {
+          "type": "boolean",
+          "description": "Whether other pieces may be placed in this piece's holes. Read by the strategies that place by no-fit polygons (nfp, ga, brkga, sa, gdrr, alns); any other strategy refuses a request that sets it. List the piece before the pieces it takes: nfp places in the order given, and the searches try orders.",
+          "default": false
+        }
+      }
+    },
+    "Boundary2D": {
+      "type": "object",
+      "description": "Container boundary definition",
+      "oneOf": [
+        {
+          "properties": {
+            "width": {
+              "type": "number",
+              "description": "Width of rectangular boundary",
+              "exclusiveMinimum": 0
+            },
+            "height": {
+              "type": "number",
+              "description": "Height of rectangular boundary",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": ["width", "height"]
+        },
+        {
+          "properties": {
+            "polygon": {
+              "type": "array",
+              "description": "Arbitrary boundary polygon",
+              "items": {
+                "type": "array",
+                "items": { "type": "number" },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "minItems": 3
+            }
+          },
+          "required": ["polygon"]
+        }
+      ]
+    },
+    "Config": {
+      "type": "object",
+      "description": "Solver configuration",
+      "properties": {
+        "strategy": {
+          "type": "string",
+          "description": "Optimization strategy",
+          "enum": ["blf", "bottomleftfill", "nfp", "nfpguided", "ga", "genetic", "geneticalgorithm", "brkga", "sa", "simulatedannealing", "gdrr", "alns"],
+          "default": "blf"
+        },
+        "spacing": {
+          "type": "number",
+          "description": "Minimum spacing between geometries",
+          "minimum": 0,
+          "default": 0
+        },
+        "margin": {
+          "type": "number",
+          "description": "Margin from boundary edges",
+          "minimum": 0,
+          "default": 0
+        },
+        "time_limit_ms": {
+          "type": "integer",
+          "description": "Maximum computation time in milliseconds (0 = unlimited)",
+          "minimum": 0,
+          "default": 30000
+        },
+        "target_utilization": {
+          "type": "number",
+          "description": "Target utilization (0.0-1.0): ga, brkga and sa stop once every piece is placed at this utilization or more. Refused (invalid_option) under any other strategy.",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "population_size": {
+          "type": "integer",
+          "description": "Population size for GA/BRKGA, run as given. Omitted, each strategy uses the size it is tuned for: 30 for GA and BRKGA in 2D",
+          "minimum": 2
+        },
+        "max_generations": {
+          "type": "integer",
+          "description": "Generation budget for GA/BRKGA, run as given (0 evaluates the first population only). Omitted, each strategy uses the budget it is tuned for: 50 for GA and BRKGA in 2D",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "max_iterations": {
+          "type": "integer",
+          "description": "Iteration budget for SA, GDRR and ALNS, run as given; a seeded run that ends on it rather than on the time limit is reproduced exactly. Omitted, each strategy uses the budget it is tuned for: 500 for SA, 1000 for GDRR and ALNS in 2D. Refused (invalid_option) under any other strategy.",
+          "minimum": 1
+        },
+        "stagnation_limit": {
+          "type": "integer",
+          "description": "How long GA, BRKGA (generations) or SA (iterations) may go without a better layout before the search stops. 0 never stops for a stall: GA and BRKGA run on to their generation budget, SA restarts from its best layout each time it has cooled. Omitted, GA and BRKGA stop after 50 generations without improvement and SA when it has cooled. Refused (invalid_option) under any other strategy.",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "crossover_rate": {
+          "type": "number",
+          "description": "Crossover rate for GA (0.0-1.0)",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.85
+        },
+        "mutation_rate": {
+          "type": "number",
+          "description": "Mutation rate for GA (0.0-1.0)",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.05
+        },
+        "seed": {
+          "type": "integer",
+          "description": "RNG seed for the stochastic strategies (GA, BRKGA, SA, GDRR, ALNS): the same request with the same seed returns the same layout when the run ends on its own budget rather than on time_limit_ms; with time_limit_ms 0 a search runs to its own budget (max_generations, max_iterations). Omit it to seed from entropy",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "multi_sheet": {
+          "type": "boolean",
+          "description": "Distribute overflow across multiple sheets. When true, parts that do not fit on one sheet spill onto additional sheets instead of becoming unplaced; sheets_used reports the sheet count and each placement's sheet_index selects its sheet with sheet-local coordinates.",
+          "default": false
+        }
+      }
+    }
+  }
+}

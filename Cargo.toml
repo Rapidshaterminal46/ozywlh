@@ -1,0 +1,79 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/core",
+    "crates/d2",
+    "crates/d3",
+    "crates/cutting",
+    "crates/ffi",
+    "crates/u-nesting",
+    "crates/benchmark",
+    "crates/python",
+    "crates/wasm",
+]
+
+[workspace.package]
+version = "0.30.0"
+edition = "2021"
+authors = ["iyulab"]
+license = "MIT"
+repository = "https://github.com/iyulab/U-Nesting"
+rust-version = "1.90"
+
+[workspace.dependencies]
+# Geometry
+i_overlay = "9.0"
+rstar = "0.14"
+
+# Serialization
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+# Error handling
+thiserror = "2.0"
+anyhow = "1.0"
+
+# Parallelism
+rayon = "1.10"
+
+# Random
+rand = "0.10"
+
+# Logging
+log = "0.4"
+
+# Optimization solvers
+good_lp = { version = "1.10", default-features = false }
+
+# Testing
+proptest = "1.5"
+approx = "0.5"
+criterion = "0.8"
+
+# Python bindings.
+# abi3-py39 builds against CPython's stable ABI: one wheel works on Python 3.9+
+# (matching pyproject `requires-python >=3.9`) and cross-compiles (e.g. aarch64)
+# without a target-arch interpreter — which the version-specific build could not.
+pyo3 = { version = "0.30", features = ["extension-module", "abi3-py39"] }
+
+# WebAssembly bindings
+wasm-bindgen = "0.2"
+
+# Internal crates
+u-nesting-core = { version = "0.30.0", path = "crates/core" }
+u-nesting-d2 = { version = "0.30.0", path = "crates/d2" }
+u-nesting-d3 = { version = "0.30.0", path = "crates/d3" }
+u-nesting-cutting = { version = "0.30.0", path = "crates/cutting" }
+
+# Note: `panic = "abort"` is intentionally NOT set. This crate ships a cdylib
+# consumed over C FFI (C#/Python/WASM). Unwinding must reach the FFI boundary so
+# `catch_unwind` in the `unesting_solve_*` entry points can convert an internal
+# panic into an error response instead of aborting the host process (SIGABRT).
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+
+[profile.bench]
+lto = true
+codegen-units = 1

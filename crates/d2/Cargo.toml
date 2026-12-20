@@ -1,0 +1,38 @@
+[package]
+name = "u-nesting-d2"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "../../README.md"
+description = "2D nesting algorithms for U-Nesting spatial optimization engine"
+keywords = ["nesting", "polygon", "2d", "nfp", "optimization"]
+categories = ["algorithms", "mathematics"]
+
+[dependencies]
+u-nesting-core.workspace = true
+i_overlay.workspace = true
+rstar.workspace = true
+serde = { workspace = true, optional = true }
+rayon = { workspace = true, optional = true }
+rand.workspace = true
+log.workspace = true
+
+# Optional MILP solver for exact methods
+good_lp = { workspace = true, optional = true, features = ["highs"] }
+
+[dev-dependencies]
+proptest.workspace = true
+approx.workspace = true
+criterion.workspace = true
+
+[features]
+default = []
+serde = ["dep:serde", "u-nesting-core/serde"]
+milp = ["dep:good_lp", "u-nesting-core/milp"]
+parallel = ["dep:rayon", "u-nesting-core/parallel"]
+
+[[bench]]
+name = "nfp_bench"
+harness = false

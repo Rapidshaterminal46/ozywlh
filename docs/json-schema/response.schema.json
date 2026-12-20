@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/iyulab/U-Nesting/docs/json-schema/response.schema.json",
+  "title": "U-Nesting 2D Solve Response",
+  "description": "Wire response schema for solve_2d (SolveResponse). The 3D response (Pack3DResponse) is structurally similar but uses bins_used instead of sheets_used and each placement carries z and an orientation label.",
+  "type": "object",
+  "required": ["version", "success", "placements", "sheets_used", "utilization", "total_requested", "unplaced", "unplaced_reasons", "unplaced_count", "all_placed", "used_bounding_box", "used_utilization", "stop_reason", "elapsed_ms"],
+  "properties": {
+    "version": {
+      "type": "string",
+      "description": "API version"
+    },
+    "success": {
+      "type": "boolean",
+      "description": "Whether the operation succeeded"
+    },
+    "error": {
+      "type": ["string", "null"],
+      "description": "Readable refusal text; null on success. Branch on `code`, not on this text."
+    },
+    "code": {
+      "type": ["string", "null"],
+      "enum": ["parameter_out_of_range", "empty_input", "unknown_option", "invalid_option", "invalid_geometry", "duplicate_id", "invalid_boundary", "malformed_input", "value_not_finite", "cancelled", "internal", null],
+      "description": "Stable reason a request was refused; null on success. `value_not_finite` (a NaN or infinite number, named by `parameter` and `index`) comes from the bindings whose values can hold one -- C# and Python; a JSON request cannot carry one"
+    },
+    "details": {
+      "type": ["object", "null"],
+      "description": "The values behind `code` (only the ones the reason has); null on success",
+      "additionalProperties": false,
+      "properties": {
+        "parameter": { "type": "string" },
+        "id": { "type": "string" },
+        "first": { "type": "integer" },
+        "index": { "type": "integer" },
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "exclusive_min": { "type": "number" },
+        "exclusive_max": { "type": "number" },
+        "got": { "type": ["number", "string"] },
+        "expected": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "placements": {
+      "type": "array",
+      "description": "Instance-level placements for successfully placed geometry instances",
+      "items": {
+        "$ref": "#/$defs/Placement"
+      }
+    },
+    "sheets_used": {
+      "type": "integer",
+      "description": "Number of sheets/bins used",
+      "minimum": 0
+    },
+    "utilization": {
+      "type": "number",
+      "description": "Space utilization ratio (0.0-1.0)",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "total_requested": {
+      "type": "integer",
+      "description": "Total number of geometry INSTANCES requested (sum of every geometry's quantity). 'placements' is instance-level while 'unplaced' is deduplicated to unique geometry IDs, so the instance-level unplaced count is total_requested - placements.length. 0 on error responses.",
+      "minimum": 0
+    },
+    "unplaced": {
+      "type": "array",
+      "description": "Deduplicated unique IDs of geometries that could not be fully placed (NOT per-instance)",
+      "items": { "type": "string" }
+    },
+    "unplaced_reasons": {
+      "type": "array",
+      "description": "Why each entry of 'unplaced' is unplaced, in the same order: exceeds_boundary (no allowed rotation of the piece fits the sheet's bounding box less the margin, so more sheets will not help) or no_room (it fits a sheet; the layout had no room left). Empty when nothing is unplaced and on error responses.",
+      "items": {
+        "type": "object",
+        "required": ["id", "reason"],
+        "properties": {
+          "id": { "type": "string" },
+          "reason": { "type": "string", "enum": ["exceeds_boundary", "no_room"] }
+        },
+        "additionalProperties": false
+      }
+    },
+    "unplaced_count": {
+      "type": "integer",
+      "description": "Instance-level count of geometry instances that could not be placed (total_requested - placements.length), so placements.length + unplaced_count == total_requested. 0 on error responses.",
+      "minimum": 0
+    },
+    "all_placed": {
+      "type": "boolean",
+      "description": "Whether every requested instance was placed. 'success' only means the solve completed without error, not that all pieces fit. false on error responses."
+    },
+    "used_bounding_box": {
+      "type": ["array", "null"],
+      "description": "Axis-aligned bounding box [width, height] of the placed pieces' footprint, independent of boundary padding. null (not defined) for multi-sheet solves, when nothing was placed, and on error responses.",
+      "items": { "type": "number", "minimum": 0 },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "used_utilization": {
+      "type": ["number", "null"],
+      "description": "Placed area over the used bounding box's area: how tightly the pieces pack within their own extent (not a fixed-width stock efficiency). null exactly where used_bounding_box is.",
+      "minimum": 0
+    },
+    "stop_reason": {
+      "type": ["string", "null"],
+      "enum": ["completed", "optimal", "target_reached", "iteration_limit", "no_improvement", "time_limit", "cancelled", null],
+      "description": "Why the run stopped: completed (the strategy ran to its own end), optimal (an exact method proved it), target_reached (every piece placed at target_utilization or more), iteration_limit, no_improvement (the search stalled), time_limit (time_limit_ms ran out; the layout is the best found by then) or cancelled. null on a refusal."
+    },
+    "elapsed_ms": {
+      "type": "integer",
+      "description": "Total computation time in milliseconds",
+      "minimum": 0
+    }
+  },
+  "$defs": {
+    "Placement": {
+      "type": "object",
+      "description": "Placement of a single geometry instance",
+      "required": ["id", "instance", "x", "y", "rotation", "sheet_index", "flipped"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "ID of the placed geometry"
+        },
+        "instance": {
+          "type": "integer",
+          "description": "Instance index (0-based, for geometries with quantity > 1)",
+          "minimum": 0
+        },
+        "x": {
+          "type": "number",
+          "description": "X position"
+        },
+        "y": {
+          "type": "number",
+          "description": "Y position"
+        },
+        "rotation": {
+          "type": "number",
+          "description": "Rotation angle in degrees"
+        },
+        "sheet_index": {
+          "type": "integer",
+          "description": "Index of the sheet/bin this instance is placed on",
+          "minimum": 0
+        },
+        "flipped": {
+          "type": "boolean",
+          "description": "Whether the geometry was flipped/mirrored"
+        }
+      }
+    }
+  }
+}
